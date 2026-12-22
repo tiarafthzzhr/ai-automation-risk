@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predicting Occupational Automation Risk | Data Science IGNITE 2026</title>
+<meta name="description" content="A rigorously validated, explainable, policy-ready model of occupational automation risk. Data Science IGNITE 2026 project: seed-aware validation, 13 models, a Bayesian beta regression and a spline GLM within the simulated oracle error range, and a reskilling budget allocation analysis.">
+<meta property="og:title" content="Predicting Occupational Automation Risk with an Interpretable Model and Seed-Aware Validation for Reskilling Policy">
+<meta property="og:description" content="Seed-aware validation, 13 models, an interpretable model within the simulated oracle error range, and a reskilling budget optimizer that delivers 3.6x the risk reduction of a highest-risk-first policy.">
+<meta property="og:image" content="assets/figs/fig30_risk_ranking.png">
+<meta name="theme-color" content="#0b1f3a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b1f3a'/><path d='M7 23l6-7 4 4 8-10' stroke='%23338ced' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<script>
+  (function () { try { var q = new URLSearchParams(location.search).get("theme"); var t = q || localStorage.getItem("theme"); if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ================= TOP BAR ================= -->
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="Open table of contents" aria-expanded="false">☰</button>
+  <a class="logo" href="#overview" aria-label="Back to top">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0b1f3a"/><path d="M7 23l6-7 4 4 8-10" stroke="#338ced" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Automation Risk<small>IGNITE 2026 · Data Science</small></span>
+  </a>
+  <div class="spacer"></div>
+  <div class="current" id="currentSec">Overview</div>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode"><span id="themeIcon">☾</span><span id="themeTxt">Dark</span></button>
+  <div class="progress" id="progress"></div>
+</header>
+
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Table of contents">
+  <div class="toc-label">Contents</div>
+  <ol>
+    <li><a href="#overview"><span class="n">00</span>Overview</a></li>
+    <li><a href="#problem"><span class="n">01</span>Problem framing</a></li>
+    <li><a href="#eda"><span class="n">02</span>Data &amp; signals</a></li>
+    <li><a href="#validation"><span class="n">03</span>Seed-aware validation</a></li>
+    <li><a href="#models"><span class="n">04</span>Thirteen models</a></li>
+    <li><a href="#final"><span class="n">05</span>Final model</a></li>
+    <li><a href="#research"><span class="n">06</span>Research validation</a></li>
+    <li><a href="#policy"><span class="n">07</span>Policy analysis</a></li>
+    <li><a href="#scorecard"><span class="n">08</span>Risk scorecard</a></li>
+    <li><a href="#conclusions"><span class="n">09</span>Conclusions</a></li>
+    <li><a href="#gallery"><span class="n">10</span>Figure gallery</a></li>
+    <li><a href="#references"><span class="n">11</span>References</a></li>
+  </ol>
+  <div class="toc-card"><b>Team HabisinLimitClaude</b>Furqon Aryadana (lead)<br>Tiara Fatimah Azzahra<br>ITS · Information Technology</div>
+</nav>
+
+<main>
+<!-- ================= HERO ================= -->
+<div class="hero" id="overview">
+  <div class="eyebrow"><span class="dot"></span>Data Science IGNITE 2026</div>
+  <h1>Predicting Occupational Automation Risk with an Interpretable Model and Seed-Aware Validation for Reskilling Policy</h1>
+  <p class="lede">An end-to-end machine learning study on 40,000 synthetic job profiles. We found hidden near-duplicate clusters in the data, built leak-free validation around them, compared 13 models, and turned an interpretable one into a reskilling budget tool for a fictional national ministry.</p>
+  <div class="meta">
+    <span><b>Team</b> HabisinLimitClaude</span>
+    <span><b>Members</b> Furqon Aryadana (lead) · Tiara Fatimah Azzahra</span>
+    <span><b>Institution</b> Institut Teknologi Sepuluh Nopember (ITS)</span>
+  </div>
+  <div class="tags">
+    <span class="tag">Python</span><span class="tag">scikit-learn</span><span class="tag">LightGBM</span><span class="tag">XGBoost</span><span class="tag">CatBoost</span><span class="tag">PyTorch</span><span class="tag">InterpretML</span><span class="tag">Optuna</span><span class="tag">GAM / fractional logit</span><span class="tag">Bayesian beta regression</span><span class="tag">Conformal prediction</span><span class="tag">Shapley values</span><span class="tag">Optimization</span>
+  </div>
+  <div class="hero-cta">
+    <a class="btn primary" href="#scorecard">Try the risk scorecard →</a>
+    <a class="btn ghost" href="#validation">See the leakage finding</a>
+    <a class="btn ghost" href="#gallery">Browse all 37 figures</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="v" data-count="0.0758" data-dec="4">0.0758</div><div class="l">Holdout RMSE (R² 0.934)</div></div>
+    <div class="stat"><div class="v"><span data-count="0.0750" data-dec="4">0.0750</span></div><div class="l">CV RMSE of the policy GLM, inside the simulated best-possible range 0.0748–0.0756</div></div>
+    <div class="stat"><div class="v" data-count="13" data-dec="0">13</div><div class="l">Models compared; one passed the decision gate against the GLM</div></div>
+    <div class="stat"><div class="v"><span data-count="90.3" data-dec="1">90.3</span><small>%</small></div><div class="l">Coverage of the 90% conformal interval</div></div>
+    <div class="stat"><div class="v"><span data-count="3.6" data-dec="1">3.6</span><small>×</small></div><div class="l">More risk reduction from the optimized budget</div></div>
+  </div>
+</div>
+
+<div class="tldr">
+  <div class="card reveal"><div class="k">Discovery</div><p>The data is about 3,000 seed profiles, each copied about 13 times with jitter, and the test set has only <b>new seeds</b>. Random K-fold understated LightGBM's true holdout error by about <b>33%</b> (RMSE 0.080 estimated, 0.120 actual).</p></div>
+  <div class="card reveal"><div class="k">Model</div><p>A penalized spline GLM with <b>eight verified signals</b> beat every standalone tree model and the neural network. A <b>Bayesian beta regression</b> on the same design passed the decision gate and produces the submission; the two are statistically tied on the holdout, and both reach the simulated oracle range.</p></div>
+  <div class="card reveal"><div class="k">Impact</div><p>93% of high-risk profiles have a training exit, and an optimized budget delivers <b>3.6×</b> the risk reduction of "highest risk first", at almost no fairness cost.</p></div>
+</div>
+
+<!-- ================= 1. PROBLEM ================= -->
+<section id="problem" class="reveal">
+  <div class="sec-head"><span class="sec-num">01</span><h2>Problem framing<a class="anchor" href="#problem" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">A fictional Ministry of Workforce Transformation is launching a National Reskilling Program on a limited budget. It needs to know which occupations are most exposed to automation, and what to do about it.</p>
+
+  <p>The question is a real one. Frey &amp; Osborne [1] estimated that about 47% of US jobs were at high risk of computerization, and Eloundou et al. [2] found that most US workers have at least some tasks exposed to large language models. Both studies stress that risk comes from <strong>task characteristics</strong> (repetition, creativity, social interaction), not from job titles. The competition data follows the same framing.</p>
+
+  <div class="grid2">
+    <div class="card"><h4>Data</h4><p>40,000 job-position profiles (32,000 labeled train, 8,000 test). 24 features: 20 numeric and 4 categorical. The target is <code>automation_risk_score</code> ∈ (0, 1), assigned by an expert panel.</p></div>
+    <div class="card"><h4>Metric</h4><p>The official metric is <strong>RMSE</strong>, as announced by the organizers. It penalizes large errors most. We also report MAE and R². For reference, always predicting the mean gives a holdout RMSE of 0.294. Because the target is a proportion, models train with <strong>fractional logit</strong> (soft-label cross-entropy) [3], which keeps every prediction inside (0, 1).</p></div>
+  </div>
+
+  <h3>Research questions</h3>
+  <ol>
+    <li><strong>RQ1 · Prediction.</strong> How accurately can risk be predicted for <em>new</em> profiles, and what is the best achievable error?</li>
+    <li><strong>RQ2 · Structure.</strong> Which factors and interactions drive risk, and do the findings survive rigorous testing?</li>
+    <li><strong>RQ3 · Validity.</strong> How can performance be estimated without bias when the data consists of clusters of near-identical profiles?</li>
+    <li><strong>RQ4 · Policy.</strong> Which occupations are most at risk, which programs reduce risk most, and how should a limited budget be split efficiently and fairly?</li>
+  </ol>
+
+  <h3>Working hypotheses</h3>
+  <ul>
+    <li><strong>H1:</strong> the target is best modeled on the logit scale, and some features matter only through <em>interactions</em> or <em>thresholds</em>.</li>
+    <li><strong>H2:</strong> the synthetic data contains clusters of near-duplicate profiles, so random validation will <em>overstate</em> performance.</li>
+    <li><strong>H3:</strong> a penalized additive model with the right interactions can match or outperform tree models and neural networks.</li>
+  </ul>
+  <p>All three were supported: the signal blocks pass ablation and placebo tests and logit-scale noise fits far better than a constant-dispersion beta (H1); LightGBM's holdout error is 49% higher than random K-fold suggests but within about 6% of the seed-grouped estimate (H2); and the GLM beats the best non-additive competitor, the neural network, by 0.00039 holdout RMSE (95% CI 0.00017–0.00060) (H3).</p>
+</section>
+
+<!-- ================= 2. EDA ================= -->
+<section id="eda" class="reveal">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Data audit &amp; signal discovery<a class="anchor" href="#eda" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">Every preprocessing choice was based on evidence, and every visual finding was tested for stability, necessity, and against a placebo. Signal EDA used development rows only; the holdout was never used to choose a model.</p>
+
+  <h3>The "None" category</h3>
+  <p>With pandas' default <code>read_csv</code>, <code>ai_tool_availability</code> shows 4,397 "missing" values. They are not missing at all. <code>"None"</code> is a real category meaning <em>no AI tool</em>, and it turns out to be the lowest-risk level (signal F1). Reading with <code>keep_default_na=False</code> gives zero missing values in the whole dataset. There were also no exact duplicates and no unseen test categories.</p>
+
+  <figure class="fig"><img src="assets/figs/fig01_numeric_distributions.png" alt="Histograms of 20 numeric features, train versus test" loading="lazy">
+    <figcaption><b>Figure 1.</b> Train (blue) vs test (orange) distributions for all 20 numeric features. The largest KS statistic is only 0.074. Tested at the seed level with Bonferroni correction, no feature shifts significantly.</figcaption></figure>
+
+  <p>Pairwise Spearman correlations between features are negligible (max |ρ| = 0.07), so multicollinearity is not a concern. Marginal correlations with the target are modest (the strongest is <code>ai_dependency_future</code>, ρ = 0.37), a first hint that much of the signal works through interactions. The target itself is skewed near 0 and 1, but <code>logit(y)</code> is nearly normal, which motivates a logit link.</p>
+
+  <h3>Signal explorer: eight signals (F1–F8)</h3>
+  <p>Heatmaps of mean logit(target) across feature pairs reveal patterns that cannot come from two separate additive effects (interactions) and sharp jumps at a single value (thresholds). Pick a signal to see its evidence and how it held up in testing.</p>
+  <div class="chart" id="sigExplorer">
+    <div class="sig-tabs" role="tablist" id="sigTabs"></div>
+    <div class="sig-panel" id="sigPanel"></div>
+  </div>
+
+  <h3>From findings to features</h3>
+  <p>A target-free <code>FeatureBuilder</code> turns the signals into a 269-column design matrix, so it can be fit safely outside the folds:</p>
+  <ul>
+    <li><strong>Main effects:</strong> every numeric feature becomes a cubic <strong>B-spline</strong> basis [6], which makes the model a GAM [5] expressed as penalized regression.</li>
+    <li><strong>Interactions F2/F4/F7/F8:</strong> <strong>tensor-product</strong> splines, which give smooth 2D surfaces.</li>
+    <li><strong>Thresholds F3/F5/F6:</strong> indicators and hinges (<code>max(0, x − t)</code>) at the discovered cut points.</li>
+    <li><strong>Categories:</strong> one-hot encoding.</li>
+  </ul>
+
+  <div class="chart">
+    <div class="chart-title">Do the signals survive a placebo test?</div>
+    <div class="chart-sub">RMSE gain from each block vs the largest gain when its columns are jointly shuffled. Log scale; hover for exact values.</div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Real gain</span><span><i style="background:var(--s2)"></i>Best placebo gain (≈ 0 for every block)</span></div>
+    <div class="bars" id="placeboBars" style="--labw:60px"></div>
+    <div class="axis" style="--labw:60px"><span></span><div class="ticks" id="placeboTicks"></div><span></span></div>
+    <div class="axis-title">RMSE reduction (log scale)</div>
+  </div>
+  <p>All five thresholds, re-estimated inside every training fold with a 30-sample seed bootstrap, stayed within 0.003 of the EDA values. In ablation, each block passed the gate in 14–15 of 15 folds (t = 8.7–51.5).</p>
+</section>
+
+<!-- ================= 3. VALIDATION ================= -->
+<section id="validation" class="reveal">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Seed-aware validation<a class="anchor" href="#validation" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">The most important discovery in the project: the data consists of clusters of near-duplicate profiles, and the test set contains only new clusters.</p>
+
+  <p>Every training row has a near-duplicate in the training set, while test rows are far from every training row (minimum test→train distance 0.497). The generator created about 3,000 <strong>seed profiles</strong> and produced about 13 jittered copies of each. We recovered the seeds as connected components of a radius-0.2 graph over the 16 features scaled 0–1: <strong>2,400 train seeds</strong> (median 13 rows each) and <strong>600 test seeds</strong>, with zero overlap.</p>
+
+  <figure class="fig"><img src="assets/figs/fig09_seed_structure.png" alt="Nearest neighbour distances and seed cluster sizes" loading="lazy">
+    <figcaption><b>Figure 2.</b> Left: nearest-neighbour distance from train rows to other train rows vs from test rows to train rows. Right: seed cluster sizes.</figcaption></figure>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">1.000</div><div class="l">Adversarial AUC (train vs test), random K-fold</div></div>
+    <div class="kpi"><div class="v">0.514</div><div class="l">Adversarial AUC, seed-grouped K-fold (chance)</div></div>
+    <div class="kpi"><div class="v">2,400 / 600</div><div class="l">Train / test seeds, zero overlap</div></div>
+    <div class="kpi"><div class="v">≥ 0.2%</div><div class="l">Minimum gain for the paired decision gate</div></div>
+  </div>
+  <p>Under random K-fold, the adversarial classifier memorizes seed locations. Grouped by seed it falls to chance, so there is no learnable shift in P(x). Validation therefore has to reproduce exactly one thing: <strong>predicting unseen seeds</strong>.</p>
+
+  <h3>Interactive: leakage under random K-fold</h3>
+  <div class="chart">
+    <div class="controls">
+      <span class="lbl">CV scheme</span>
+      <div class="seg" id="leakSeg" role="group" aria-label="CV scheme">
+        <button aria-pressed="true" data-k="random">Random K-fold</button>
+        <button aria-pressed="false" data-k="group">Seed-grouped K-fold</button>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>CV estimate</span><span><i style="background:var(--s2)"></i>Holdout (reality, new seeds)</span></div>
+    <div class="gbars" id="leakChart"></div>
+  </div>
+
+  <h3>The protocol</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Split</th><th>Contents</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><b>DEV</b></td><td>80% of train seeds, stratified by job role; 3 repeats × 5 seed-grouped folds</td><td>EDA, screening, tuning, gating, blend weights</td></tr>
+      <tr><td><b>HOLDOUT</b></td><td>20% of train seeds, never used to choose a model</td><td>A final score that mirrors the test set</td></tr>
+      <tr><td><b>TEST</b></td><td>8,000 rows from 600 new seeds</td><td>Submission (model refit on 100% of train)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Every decision (features, parameters, final model) goes through a paired fold-wise <strong>gate</strong>: RMSE gain ≥ 0.2%, a win in ≥ 80% of folds, and t ≥ 2. The gate uses repeats 1–2 only, because repeat 0 was used for tuning, so selection bias never grades itself. Automated assertions confirm that no seed ever appears on both sides of any split.</p>
+</section>
+
+<!-- ================= 4. MODELS ================= -->
+<section id="models" class="reveal">
+  <div class="sec-head"><span class="sec-num">04</span><h2>Thirteen models, locked parameters<a class="anchor" href="#models" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">Five model families with deliberately different assumptions, so that the "which model wins" conclusion does not depend on any single family.</p>
+
+  <h3>Is there any signal beyond F1–F8?</h3>
+  <p>On top of the full model we screened <strong>266 candidate features</strong>: 186 pairwise products, 20 step features (thresholds searched inside training folds), and 60 category × numeric interactions. Each candidate had to pass a screen on repeat 0 (win 5/5 folds, t ≥ 3) and then the gate on repeats 1–2. Result: <strong>0 confirmed</strong> (262 failed the screen, 4 failed confirmation).</p>
+
+  <h3>Interactive leaderboard</h3>
+  <div class="chart">
+    <div class="controls">
+      <span class="lbl">Metric</span>
+      <div class="seg" id="lbMetric" role="group" aria-label="Metric">
+        <button aria-pressed="true" data-k="ho">Holdout RMSE</button>
+        <button aria-pressed="false" data-k="dev">DEV RMSE</button>
+        <button aria-pressed="false" data-k="r2">Holdout R²</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="lbZoom" checked> Zoom to competitive models</label>
+    </div>
+    <div class="controls" id="lbFamilies" aria-label="Filter by family"></div>
+    <div class="bars" id="lbBars" style="--labw:70px"></div>
+    <div class="axis" style="--labw:70px"><span></span><div class="ticks" id="lbTicks"></div><span></span></div>
+    <div class="chart-sub" id="lbNote" style="margin:10px 0 0"></div>
+    <details><summary>Show full results table</summary><div class="table-wrap"><table id="lbTable"></table></div></details>
+  </div>
+
+  <p><strong>Tuning:</strong> 803 Optuna trials (multivariate TPE + median pruner, about 11.6 hours) ran in a separate pipeline, and the parameters were then <em>locked</em> in the notebook. Notably, every gradient-boosting model converged to <strong>extremely shallow trees</strong> (<code>num_leaves = 2</code>, <code>max_depth = 1</code>, <code>depth = 2</code>). This indicates that, once the structure is supplied as features, no additional patterns remain for deeper trees to capture.</p>
+  <p><strong>Ensembles:</strong> equal weights, hill-climbing selection [35], and NNLS stacking were fit with leave-one-fold-out weights. Equal weights were rejected. The other two blends passed the gate (gain 0.00017, 9/10 folds, t = 4.6), but about 82% of their weight goes to <code>bbeta</code> and they improve on it by less than 0.00001, so we kept the simpler single model. Logit recalibration was rejected (1/10 folds). <strong>Reproducibility:</strong> 11 of 13 models reproduced the tuning run exactly, and the other two (CatBoost, MLP) differed by at most 3×10⁻⁴.</p>
+</section>
+
+<!-- ================= 5. FINAL ================= -->
+<section id="final" class="reveal">
+  <div class="sec-head"><span class="sec-num">05</span><h2>Final model &amp; submission<a class="anchor" href="#final" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">The gate was fixed before models were compared: <code>glm</code> is submitted unless another candidate passes the gate against it. One single model did, so prediction and interpretation now have separate models.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th>Role</th><th class="n">DEV RMSE</th><th class="n">Holdout RMSE (95% CI)</th><th class="n">MAE</th><th class="n">R²</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td><code>bbeta</code></td><td>Submission: predicts the test set</td><td class="n">0.07487</td><td class="n">0.07584 (0.0733–0.0784)</td><td class="n">0.05603</td><td class="n">0.9335</td></tr>
+      <tr><td><code>glm</code></td><td>Policy and interpretation: sections 06–08</td><td class="n">0.07505</td><td class="n">0.07578 (0.0732–0.0784)</td><td class="n">0.05604</td><td class="n">0.9336</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Submission model.</strong> <code>bbeta</code> is a hierarchical Bayesian beta regression [4] on the same spline, interaction, and threshold design. Dispersion varies with the risk level [19], each column group has its own learned shrinkage scale [47], and the posterior is fit with variational inference [46, 48]. It won 8 of 10 gate folds (gain 0.00017, t = 4.0), and it also passed with all three initialization seeds tested.</p>
+  <p><strong>The two are tied on new data.</strong> On the holdout, <code>bbeta</code> minus <code>glm</code> is +0.00006 RMSE (95% CI −0.00020 to 0.00028). The choice of <code>bbeta</code> rests on the DEV gate, not on a holdout win.</p>
+  <p><strong>Policy model.</strong> <code>glm</code> is deterministic on CPU, quick to recompute for 32 program combinations × 200 bootstrap models, and every component maps to a named signal. Locked parameters: <code>C = 0.389</code>, 4 quantile-placed knots, 3×3 tensor bases. Section 07 checks that the policy conclusions hold under <code>bbeta</code> too.</p>
+
+  <figure class="fig"><img src="assets/figs/fig18_final_diagnostics.png" alt="Diagnostics of the GLM" loading="lazy">
+    <figcaption><b>Figure 3.</b> Holdout diagnostics of <code>glm</code>. Residual spread scales with p(1−p), as expected for logit-scale noise. Calibration is nearly perfect (largest gap per decile 0.0038), and going from 75% to 100% of the data improves RMSE by only 0.25%.</figcaption></figure>
+
+  <p><strong>Segment errors:</strong> no category level shows significant bias; only UX Designer has an RMSE interval that excludes the global RMSE (1.10×). <strong>Prediction intervals:</strong> split conformal intervals in logit space (±0.702) achieve <strong>90.3% coverage</strong> on the holdout for a 90% target. The submission has 8,000 rows, all in (0, 1), with mean 0.506 (train mean 0.498).</p>
+</section>
+
+<!-- ================= 6. RESEARCH ================= -->
+<section id="research" class="reveal">
+  <div class="sec-head"><span class="sec-num">06</span><h2>Research validation<a class="anchor" href="#research" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">A holdout score alone cannot answer three questions: Is the model's structure right? How far is it from the best possible? Can "no further features exist" be trusted?</p>
+  <div class="callout"><p><b>Note on numbering.</b> Experiment codes (A1, B3, C1–C6) follow the numbering of our preliminary research notebooks; <b>C7</b> (Bayesian evidence) was added later. <b>C5</b> (segment-level errors) is reported with the final-model diagnostics.</p></div>
+
+  <div class="grid2">
+    <div class="card"><h4>Noise model</h4><p>The variance-vs-mean slope is <b>1.88</b> on a log-log plot (logit-normal predicts 2, beta predicts 1). Logit-normal and heteroskedastic beta tie on held-out likelihood; constant beta loses in 15/15 folds.</p></div>
+    <div class="card"><h4>Hypothesis-free interactions</h4><p>LightGBM on raw features plus Friedman's H-statistic [20] and SHAP interactions [21] place <b>the six ledger pairs at ranks 1–6 of 190</b> (ρ = 0.88 between methods).</p></div>
+    <div class="card"><h4>Multiple testing</h4><p>About 13 of 266 candidates would look significant by chance. Only 9 had p &lt; 0.05, and <b>0 survive Holm</b> [26] or <b>Benjamini–Hochberg</b> [27]. Gains match a no-effect world (KS p = 0.91).</p></div>
+    <div class="card"><h4>Epistemic vs aleatoric</h4><p>Across 200 seed-bootstrap refits, model uncertainty (median SD 0.040 logit) is negligible relative to noise (σ = 0.427): a variance ratio of about <b>0.01</b>. The remaining error is irreducible.</p></div>
+  </div>
+
+  <h3>Simulation study with known ground truth</h3>
+  <p>The best achievable RMSE on the real data is unknown, so we built a synthetic world whose mean is known exactly: the real features (same seeds and jitter), the GLM as the true mean, and the winning noise model. Then we re-ran the same pipeline on it.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Quantity</th><th class="n">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Oracle RMSE (perfect predictor) in the synthetic world</td><td class="n">0.0748 – 0.0756</td></tr>
+      <tr class="hl"><td>Real GLM, DEV CV</td><td class="n">0.0750 (inside the oracle range)</td></tr>
+      <tr><td>Estimation loss of the GLM when its structure is correct</td><td class="n">0.00046 – 0.00052</td></tr>
+      <tr><td>LightGBM − GLM gap: real vs synthetic</td><td class="n">+0.00183 vs +0.00206</td></tr>
+      <tr><td>Thresholds recovered in the synthetic world</td><td class="n">within one grid step (0.0035)</td></tr>
+      <tr><td>False positives from the 266-candidate screen (null world)</td><td class="n">0 confirmed</td></tr>
+      <tr><td>Smallest effect detected with ≥ 80% power</td><td class="n">0.00019 RMSE</td></tr>
+    </tbody>
+  </table></div>
+  <p>Trees lose by the same margin in a world that contains <em>only</em> GLM structure, so their loss is estimator inefficiency, not missed signal. And because the screen detects effects as small as 0.00019 RMSE, "zero extra features" is a measured result rather than an absence of evidence.</p>
+
+  <h3>Robustness to measurement error (C4)</h3>
+  <p>We added Gaussian noise to all 16 features scaled 0–1 in the holdout set, without retraining. This test was run separately from the main notebook with the same data, seed split, and GLM.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Noise SD</th><th class="n">Holdout RMSE</th><th class="n">Increase</th></tr></thead>
+    <tbody>
+      <tr><td>0 (reference)</td><td class="n">0.0758</td><td class="n">–</td></tr>
+      <tr><td>0.01</td><td class="n">0.0876</td><td class="n">+15.6%</td></tr>
+      <tr><td>0.02</td><td class="n">0.0968</td><td class="n">+27.7%</td></tr>
+      <tr><td>0.05</td><td class="n">0.1237</td><td class="n">+63.2%</td></tr>
+      <tr><td>0.10</td><td class="n">0.1665</td><td class="n">+119.7%</td></tr>
+    </tbody>
+  </table></div>
+  <p>Accuracy depends strongly on precise measurement. The communication and social-interaction thresholds matter most: shifting either by 0.05 and retraining raises RMSE by about 14–15%, compared with at most about 3% for the other thresholds.</p>
+
+  <h3>Which features matter most?</h3>
+  <div class="chart">
+    <div class="chart-title">Effect size of each numeric feature</div>
+    <div class="chart-sub">Range of the partial-dependence curve on the logit scale, with 95% seed-bootstrap intervals (biased upward for effects near zero). Click a chip to show or hide a group.</div>
+    <div class="controls" id="effGroups"></div>
+    <div class="bars" id="effBars" style="--labw:210px"></div>
+    <div class="axis" style="--labw:210px"><span></span><div class="ticks" id="effTicks"></div><span></span></div>
+    <div class="axis-title">Effect range (logit)</div>
+  </div>
+
+  <figure class="fig"><img src="assets/figs/fig26_conformal_coverage.png" alt="Coverage per prediction decile for three interval methods" loading="lazy">
+    <figcaption><b>Figure 4.</b> Coverage of 90% intervals by prediction decile. Fixed-width intervals on the y scale under-cover in the middle (as low as 76%) and over-cover at the extremes. Logit-space conformal intervals stay between 88% and 92% in every decile.</figcaption></figure>
+
+  <h3>Bayesian evidence: what does the data need? (C7)</h3>
+  <p><code>bbeta</code> learns one shrinkage scale per column group. A scale near zero means the data does not need those columns separately. The largest scales belong to the communication/social threshold (F3, 0.172), the domain-knowledge threshold (F5, 0.109), and <code>job_role</code> (0.097). All seven interaction and threshold blocks stay active.</p>
+  <ul>
+    <li><strong>Seven features carry no signal:</strong> <code>ai_dependency_current</code>, <code>job_demand_index</code>, <code>skill_complexity_score</code>, <code>job_growth_rate</code>, <code>training_hours_needed</code>, <code>avg_salary_idr</code>, and <code>team_collaboration_level</code>. They are also the seven smallest effects in the chart above.</li>
+    <li><strong>Nine others shrink for a different reason:</strong> a signal block already captures their effect, for example <code>communication_requirement</code> through F3.</li>
+  </ul>
+  <figure class="fig" style="max-width:640px"><img src="assets/figs/fig28_posterior_scales.png" alt="Posterior scale of each column group in the Bayesian beta regression" loading="lazy">
+    <figcaption><b>Figure 5.</b> Posterior scale per column group (log axis): signal blocks in red, categories in purple, main effects in blue. Variational intervals tend to be too narrow [46], so only the order and magnitude are interpreted.</figcaption></figure>
+</section>
+
+<!-- ================= 7. POLICY ================= -->
+<section id="policy" class="reveal">
+  <div class="sec-head"><span class="sec-num">07</span><h2>Policy analysis: from predictions to decisions<a class="anchor" href="#policy" aria-label="Link to section">#</a></h2></div>
+  <div class="callout warn"><p><b>Applies to this whole section:</b> every "program effect" is a <em>model-based counterfactual</em> [31], meaning the change in predicted risk when a profile is edited. It is not a proven causal effect. The data is synthetic and program costs are assumptions, so their sensitivity is tested.</p></div>
+  <div class="callout"><p><b>Note on numbering.</b> Experiment codes (E1–E9) follow the numbering of our preliminary research notebooks. Two experiments were excluded: <b>E2</b> (a typology of high-risk workers from clustered Shapley vectors), because the clusters were weak (silhouette 0.147, below the common 0.25 threshold); and <b>E6</b> (career-transition paths), because nearly every occupation was routed to the same low-risk occupations (median lift about 1.3), so it measured job safety rather than skill similarity. The soft-threshold robustness test (<b>E9</b>) is reported with the robustness checks.</p></div>
+
+  <h3>What-if scenarios</h3>
+  <div class="chart">
+    <div class="controls">
+      <span class="lbl">Model</span>
+      <div class="seg" id="wiModel" role="group" aria-label="Model">
+        <button aria-pressed="true" data-k="0">GLM (policy)</button>
+        <button aria-pressed="false" data-k="1">bbeta (submission)</button>
+        <button aria-pressed="false" data-k="2">LightGBM (engineered)</button>
+        <button aria-pressed="false" data-k="3">LightGBM (raw)</button>
+      </div>
+    </div>
+    <div class="chart-title">Average change in predicted risk per intervention</div>
+    <div class="chart-sub" id="wiSub"></div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Lowers risk</span><span><i style="background:var(--s2)"></i>Raises risk</span></div>
+    <div class="bars" id="wiBars" style="--labw:200px"></div>
+    <div class="axis" style="--labw:200px"><span></span><div class="ticks" id="wiTicks"></div><span></span></div>
+    <div class="axis-title">Percentage points</div>
+  </div>
+  <p>Raising communication or social interaction to ≥ 0.80 cuts average risk by about <strong>16 pp</strong>, because both cross the 0.75 threshold (F3). The 2030 scenario of higher AI dependency <em>adds</em> about 7–8 pp. The four models agree to within about 1 pp on every lever.</p>
+
+  <h3>Who is most at risk?</h3>
+  <div class="chart">
+    <div class="controls">
+      <span class="lbl">Show</span>
+      <div class="seg" id="roleMetric" role="group" aria-label="Metric">
+        <button aria-pressed="true" data-k="risk">Mean risk</button>
+        <button aria-pressed="false" data-k="hr">High-risk profiles</button>
+        <button aria-pressed="false" data-k="resc">Rescuable by training</button>
+      </div>
+      <span class="lbl">Sort</span>
+      <div class="seg" id="roleSort" role="group" aria-label="Sort">
+        <button aria-pressed="true" data-k="val">By value</button>
+        <button aria-pressed="false" data-k="az">A–Z</button>
+      </div>
+    </div>
+    <div class="chart-title" id="roleTitle"></div>
+    <div class="chart-sub" id="roleSub"></div>
+    <div class="bars" id="roleBars" style="--labw:150px"></div>
+    <div class="axis" style="--labw:150px"><span></span><div class="ticks" id="roleTicks"></div><span></span></div>
+    <details><summary>Show as table</summary><div class="table-wrap"><table id="roleTable"></table></div></details>
+  </div>
+  <p>Customer Support (0.646) and Accountant (0.632) top the list; hands-on trades (Electrician 0.326, Plumber 0.344) are lowest. Profiles with no AI tool average 0.388, versus 0.50–0.55 for every tool. Still, the 90% prediction interval of a single typical profile is 0.33 wide, <strong>about the same as the whole gap between the highest and lowest occupation averages</strong> (0.32). A job title alone says little about one person, so targeting should rely on task profiles.</p>
+
+  <h3>Why is a profile at risk?</h3>
+  <p>Exact-sum permutation Shapley values [23] split each prediction among all 24 features. Grouped: <strong>trainable skills 38%</strong>, job context 36%, AI technology 26%. The largest share comes from things a reskilling program can change.</p>
+  <figure class="fig"><img src="assets/figs/fig31_shapley.png" alt="Shapley importance and per-role Shapley heatmap" loading="lazy">
+    <figcaption><b>Figure 6.</b> Left: mean |Shapley| (green = trainable, red = AI technology, gray = context). Right: average contribution per occupation among high-risk profiles.</figcaption></figure>
+
+  <h3>Minimum-cost recourse from high risk</h3>
+  <p>Five levers (communication ≥ 0.80, social interaction ≥ 0.80, domain knowledge ≥ 0.80, creativity +0.2, repetition −0.2) were evaluated in all 2⁵ = 32 combinations for every profile, each with a fixed and a variable cost. For the 12,142 high-risk profiles (≥ 0.70):</p>
+  <ul>
+    <li><strong>93.0%</strong> can leave the high-risk zone with some combination. The target is 0.686: the 0.70 threshold minus a margin of 0.014 that reflects model uncertainty. The median cost is 4.8 units, and <strong>77% of them need only one lever</strong>, most often social interaction (31%) or communication (28%).</li>
+    <li><strong>7.0%</strong> cannot be rescued by training alone. They mostly have very high future AI dependency and need other support, such as a career switch.</li>
+    <li>Post-intervention profiles stay realistic: only 7% are more isolated than the 95th percentile of real profiles (5% would be fully typical).</li>
+  </ul>
+
+  <h3>Budget allocation explorer</h3>
+  <div class="chart">
+    <div class="controls">
+      <span class="lbl">Outcome</span>
+      <div class="seg" id="budMetric" role="group" aria-label="Outcome">
+        <button aria-pressed="true" data-k="red">Total risk reduction</button>
+        <button aria-pressed="false" data-k="exit">People leaving high risk</button>
+        <button aria-pressed="false" data-k="rec">Recipients</button>
+      </div>
+    </div>
+    <div class="chart-title">Six policies, same budget</div>
+    <div class="chart-sub">Budget = 25% of the cost of giving a standard package to every high-risk profile. All policies pick only from high-risk profiles.</div>
+    <div class="bars" id="budBars" style="--labw:230px"></div>
+    <div class="axis" style="--labw:230px"><span></span><div class="ticks" id="budTicks"></div><span></span></div>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">
+      <div class="chart-title">Sensitivity: fixed cost per program</div>
+      <div class="range-row"><span>Fixed cost</span><input type="range" id="fcRange" min="0" max="3" step="1" value="2" aria-label="Fixed cost per program"><output id="fcOut">2.0</output></div>
+      <div class="kpis" id="fcKpis" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <p>A counter-intuitive result: <strong>"highest risk first" is worse than random</strong>. Because of sigmoid saturation, a profile at 0.95 is very hard to move, so money spent there buys little. The optimizer reaches 2.3× as many people, almost always with a single communication or social-interaction module. Across 100 random cost scenarios the advantage stayed between 3.1× and 4.9×.</p>
+  <p>The two optimized policies serve different goals. <strong>Total reduction</strong> removes 3.6× as much risk and moves 6.1× as many people out of the high-risk zone as "highest risk first". <strong>Maximize exits</strong> moves 6.9× as many people out, with 3.2× the risk reduction. Choosing between them is a policy decision.</p>
+
+  <h3>How much depends on the 0.70 threshold?</h3>
+  <p>The threshold follows the convention of Frey &amp; Osborne [1]. We tested whether the data supports a natural one. A Gaussian mixture on the seed-level risks [52], with the number of components chosen by BIC [53], selects <strong>one component</strong>, so there is no natural cut and the threshold is a policy choice. We then recomputed the results for thresholds from 0.55 to 0.85.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Result</th><th class="n">Range over thresholds</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td>Risk reduction, optimized vs highest risk first</td><td class="n">3.3–3.8×</td><td>Robust</td></tr>
+      <tr><td>High-risk profiles with a training exit</td><td class="n">86.7–98.5%</td><td>Rises with the threshold</td></tr>
+      <tr><td>People leaving high risk, maximize exits vs highest risk first</td><td class="n">3.6–10.2×</td><td>Depends strongly on the threshold</td></tr>
+    </tbody>
+  </table></div>
+  <p>Only <strong>58%</strong> of high-risk profiles stay above 0.70 at the lower bound of their 90% interval, so decisions about individuals should take prediction uncertainty into account.</p>
+  <figure class="fig"><img src="assets/figs/fig35_thresholds.png" alt="Program efficiency and policy results across high-risk thresholds" loading="lazy">
+    <figcaption><b>Figure 7.</b> Left: risk reduction per unit of cost peaks at an initial risk of about 0.77. Middle: advantage of the two optimized policies over "highest risk first" by threshold. Right: rescue rate, share that is confidently high-risk, and stability of the occupation ranking.</figcaption></figure>
+
+  <h3>Robustness checks</h3>
+  <div class="grid2">
+    <div class="card"><h4>Soft thresholds</h4><p>Real-world thresholds are probably gradual. Replacing the sharp rules with smooth ramps (widths 0.10 and 0.20) and refitting kept the lever ranking, rescue rate (93–96%), and optimal advantage (3.5–3.6×).</p></div>
+    <div class="card"><h4>Swap the model</h4><p>The submission model <code>bbeta</code> and two LightGBMs, one on raw features with no knowledge of the signals, reproduced the occupation ranking (Spearman 0.995–1.000, same top 5), the lever effects, and the policy advantage (3.4–3.7×).</p></div>
+    <div class="card"><h4>Fairness</h4><p>Enforcing proportional quotas by education or salary quintile costs only <strong>0.24%</strong> and <strong>0.05%</strong> of total benefit [44]. Equitable allocation therefore comes at minimal cost.</p></div>
+    <div class="card"><h4>Hand-computable scorecard</h4><p>Lasso, run inside each fold, selected 11 yes/no conditions with integer points for field officers. It achieves a holdout AUC of 0.91 for high risk and is available interactively below.</p></div>
+  </div>
+</section>
+
+<!-- ================= 8. SCORECARD ================= -->
+<section id="scorecard" class="reveal">
+  <div class="sec-head"><span class="sec-num">08</span><h2>Interactive risk scorecard<a class="anchor" href="#scorecard" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">The 11-condition integer-point scorecard from the notebook. Select a preset or adjust the profile to see which conditions apply, then use the "simulate training" options to evaluate the effect of reskilling.</p>
+  <div class="controls">
+    <span class="lbl">Presets</span>
+    <div class="presets" id="presets"></div>
+  </div>
+  <div class="calc">
+    <div>
+      <h4>Job profile</h4>
+      <div class="ctl-row">
+        <div class="ctl"><label for="role">Job role</label><select id="role"></select></div>
+        <div class="ctl"><label for="tool">AI tool availability</label>
+          <select id="tool"><option>ChatGPT</option><option>Copilot</option><option>Claude</option><option>Gemini</option><option>AutoGPT</option><option>Midjourney</option><option value="None">None (no AI tool)</option></select></div>
+      </div>
+      <div class="ctl-row" id="sliders"></div>
+      <div class="controls" style="margin:6px 0 0">
+        <span class="lbl">Simulate training</span>
+        <button class="chip" data-train="com">Communication → 0.80</button>
+        <button class="chip" data-train="dom">Domain knowledge → 0.80</button>
+        <button class="chip" data-train="rep">Repetition −0.2</button>
+      </div>
+    </div>
+    <div class="result" aria-live="polite">
+      <div class="ring">
+        <svg width="112" height="112" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line-2)" stroke-width="12"/>
+          <circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--s1)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 60 60)" style="transition: stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1), stroke .3s"/>
+        </svg>
+        <div>
+          <div class="rlab">Estimated automation risk</div>
+          <div class="rnum" id="riskNum">–</div>
+          <span class="risk-flag" id="riskFlag"></span>
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:13.5px">Total points: <b id="pts">0</b> <span style="color:var(--ink-3)">· high risk at ≥ 0.70</span></div>
+      <ul class="rules" id="rules"></ul>
+      <p style="font-size:12px;color:var(--ink-3);margin:12px 0 0">The simplified scorecard trades accuracy for transparency (RMSE 0.174 vs 0.076 for the full GLM). Trained on synthetic competition data, for demonstration only.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 9. CONCLUSIONS ================= -->
+<section id="conclusions" class="reveal">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Conclusions<a class="anchor" href="#conclusions" aria-label="Link to section">#</a></h2></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td><b>RQ1 · Prediction</b></td><td>The submission model, a hierarchical Bayesian beta regression, reaches holdout RMSE 0.0758. It is statistically tied with the policy model, a spline fractional-logit GLM on the same design (also 0.0758, R² 0.934). Both CV errors lie inside the simulated oracle range (0.0748–0.0756). Two blends also passed the gate but added less than 0.00001.</td></tr>
+      <tr><td><b>RQ2 · Structure</b></td><td>Risk is driven by eight signals: one category, four interactions, and three sharp thresholds. All passed ablation and placebo tests, were re-found by hypothesis-free methods (ranks 1–6 of 190), and 266 extra candidates produced zero confirmed features. The Bayesian model finds no signal in seven features.</td></tr>
+      <tr><td><b>RQ3 · Validity</b></td><td>The data consists of about 3,000 jittered seeds, and the test set holds new seeds. Random K-fold understated LightGBM's error by about 33%. Under seed-grouped validation, the GLM estimate agrees with the holdout to within 1%, and the LightGBM estimate is slightly conservative (about 6%).</td></tr>
+      <tr><td><b>RQ4 · Policy</b></td><td>Customer Support and Accountant are the most exposed occupations, but one profile’s prediction interval is as wide as the whole gap between occupations. Communication and social-interaction training are the strongest levers (−16 pp each). 93% of high-risk profiles have a training exit, and an optimized allocation delivers 3.6× the risk reduction of "highest risk first" at almost no fairness cost.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Recommendations</h3>
+  <ul>
+    <li><strong>For the ministry:</strong> prioritize social-interaction and communication programs, target the people closest to the threshold with a quota per group, and prepare other support, such as career transitions or social protection, for the roughly 7% whom training alone cannot help.</li>
+    <li><strong>For future work:</strong> validate the program effects in the field, collect longitudinal data, and measure real program costs.</li>
+  </ul>
+
+  <h3>Limitations</h3>
+  <ol>
+    <li>The data is <strong>synthetic</strong>, with sharp generator rules. Real-world effects are likely smaller and more gradual (partly tested with soft thresholds).</li>
+    <li>Policy results are <strong>model-based counterfactuals</strong>, not causal effects, and program costs are assumptions.</li>
+    <li>The model depends strongly on precisely measured 0–1 scores, which in practice would come from surveys or expert ratings: noise with a standard deviation of 0.01 raises RMSE by about 16%, and 0.05 by about 63%.</li>
+    <li>Small within-seed effects cannot be transferred to new seeds.</li>
+    <li>The holdout was never used to choose a model, but its scores were computed during tuning and preliminary research, so it is not entirely "unseen".</li>
+    <li>Tuning effort was uneven (CatBoost completed 7 trials, EBM 13), and some parameters sit at the edge of their search space. Those models may be slightly underrated.</li>
+    <li>The data has no natural high-risk threshold. The 0.70 cut is a policy choice, and some high-risk profiles cannot be separated confidently from profiles below it.</li>
+    <li>The variational fit of <code>bbeta</code> met its convergence criterion in only 63% of 19 fits, and its credible intervals are too narrow. In a supporting notebook, its predictions matched full MCMC sampling [50, 51] almost exactly (correlation 0.99997).</li>
+    <li>The rule that breaks ties between a blend and a single model was added after the DEV results were seen. The two options differ by less than 0.00001 RMSE.</li>
+  </ol>
+
+  <h3>Stack &amp; reproducibility</h3>
+  <p>Runs on a Kaggle notebook with a T4 GPU. Allow 3.5–4 hours for a full run (reference run: 200 minutes); <code>SMOKE = True</code> checks the pipeline in about 15 minutes. All randomness is seeded (<code>SEED = 42</code>), PyTorch runs in deterministic mode, library versions are printed, and every section is wrapped in a guard so one failure does not stop the rest. Libraries: Python 3.13, NumPy 2.1, pandas 2.3, scikit-learn 1.6, LightGBM 4.6, XGBoost 3.4, CatBoost 1.2, InterpretML 0.7, PyTorch 2.11. All 25 guarded sections finished with status <em>ok</em>.</p>
+</section>
+
+<!-- ================= 10. GALLERY ================= -->
+<section id="gallery" class="reveal">
+  <div class="sec-head"><span class="sec-num">10</span><h2>Figure gallery<a class="anchor" href="#gallery" aria-label="Link to section">#</a></h2></div>
+  <p class="section-sub">All 37 figures from the notebook run, in order. Click to enlarge and use ← → to browse. In-plot labels are in Indonesian, as exported from the original run.</p>
+  <div class="gallery" id="galleryGrid"></div>
+</section>
+
+<!-- ================= REFERENCES ================= -->
+<section id="references" class="reveal">
+  <div class="sec-head"><span class="sec-num">11</span><h2>References<a class="anchor" href="#references" aria-label="Link to section">#</a></h2></div>
+  <ol class="refs">
+    <li>Frey, C. B., &amp; Osborne, M. A. (2017). The future of employment: How susceptible are jobs to computerisation? <em>Technological Forecasting and Social Change, 114</em>, 254–280.</li>
+    <li>Eloundou, T., Manning, S., Mishkin, P., &amp; Rock, D. (2023). GPTs are GPTs: An early look at the labor market impact potential of large language models. <em>arXiv:2303.10130</em>.</li>
+    <li>Papke, L. E., &amp; Wooldridge, J. M. (1996). Econometric methods for fractional response variables with an application to 401(k) plan participation rates. <em>Journal of Applied Econometrics, 11</em>(6), 619–632.</li>
+    <li>Ferrari, S., &amp; Cribari-Neto, F. (2004). Beta regression for modelling rates and proportions. <em>Journal of Applied Statistics, 31</em>(7), 799–815.</li>
+    <li>Hastie, T., &amp; Tibshirani, R. (1986). Generalized additive models. <em>Statistical Science, 1</em>(3), 297–310.</li>
+    <li>Eilers, P. H. C., &amp; Marx, B. D. (1996). Flexible smoothing with B-splines and penalties. <em>Statistical Science, 11</em>(2), 89–121.</li>
+    <li>Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. <em>Ecography, 40</em>(8), 913–929.</li>
+    <li>Kaufman, S., Rosset, S., Perlich, C., &amp; Stitelman, O. (2012). Leakage in data mining: Formulation, detection, and avoidance. <em>ACM Transactions on Knowledge Discovery from Data, 6</em>(4), 1–21.</li>
+    <li>Akiba, T., Sano, S., Yanase, T., Ohta, T., &amp; Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. <em>Proceedings of KDD 2019</em>.</li>
+    <li>Ke, G., et al. (2017). LightGBM: A highly efficient gradient boosting decision tree. <em>Advances in Neural Information Processing Systems 30</em>.</li>
+    <li>Chen, T., &amp; Guestrin, C. (2016). XGBoost: A scalable tree boosting system. <em>Proceedings of KDD 2016</em>.</li>
+    <li>Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., &amp; Gulin, A. (2018). CatBoost: Unbiased boosting with categorical features. <em>Advances in Neural Information Processing Systems 31</em>.</li>
+    <li>Breiman, L. (2001). Random forests. <em>Machine Learning, 45</em>(1), 5–32.</li>
+    <li>Geurts, P., Ernst, D., &amp; Wehenkel, L. (2006). Extremely randomized trees. <em>Machine Learning, 63</em>(1), 3–42.</li>
+    <li>Lou, Y., Caruana, R., Gehrke, J., &amp; Hooker, G. (2013). Accurate intelligible models with pairwise interactions. <em>Proceedings of KDD 2013</em>.</li>
+    <li>Nori, H., Jenkins, S., Koch, P., &amp; Caruana, R. (2019). InterpretML: A unified framework for machine learning interpretability. <em>arXiv:1909.09223</em>.</li>
+    <li>Huber, P. J. (1964). Robust estimation of a location parameter. <em>The Annals of Mathematical Statistics, 35</em>(1), 73–101.</li>
+    <li>Hoerl, A. E., &amp; Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal problems. <em>Technometrics, 12</em>(1), 55–67.</li>
+    <li>Smithson, M., &amp; Verkuilen, J. (2006). A better lemon squeezer? Maximum-likelihood regression with beta-distributed dependent variables. <em>Psychological Methods, 11</em>(1), 54–71.</li>
+    <li>Friedman, J. H., &amp; Popescu, B. E. (2008). Predictive learning via rule ensembles. <em>The Annals of Applied Statistics, 2</em>(3), 916–954.</li>
+    <li>Lundberg, S. M., &amp; Lee, S.-I. (2017). A unified approach to interpreting model predictions. <em>Advances in Neural Information Processing Systems 30</em>.</li>
+    <li>Lundberg, S. M., et al. (2020). From local explanations to global understanding with explainable AI for trees. <em>Nature Machine Intelligence, 2</em>(1), 56–67.</li>
+    <li>Štrumbelj, E., &amp; Kononenko, I. (2014). Explaining prediction models and individual predictions with feature contributions. <em>Knowledge and Information Systems, 41</em>(3), 647–665.</li>
+    <li>Vovk, V., Gammerman, A., &amp; Shafer, G. (2005). <em>Algorithmic Learning in a Random World</em>. Springer.</li>
+    <li>Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J., &amp; Wasserman, L. (2018). Distribution-free predictive inference for regression. <em>Journal of the American Statistical Association, 113</em>(523), 1094–1111.</li>
+    <li>Holm, S. (1979). A simple sequentially rejective multiple test procedure. <em>Scandinavian Journal of Statistics, 6</em>(2), 65–70.</li>
+    <li>Benjamini, Y., &amp; Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. <em>Journal of the Royal Statistical Society: Series B, 57</em>(1), 289–300.</li>
+    <li>Morris, T. P., White, I. R., &amp; Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. <em>Statistics in Medicine, 38</em>(11), 2074–2102.</li>
+    <li>Efron, B. (1979). Bootstrap methods: Another look at the jackknife. <em>The Annals of Statistics, 7</em>(1), 1–26.</li>
+    <li>Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. <em>The Annals of Statistics, 29</em>(5), 1189–1232.</li>
+    <li>Wachter, S., Mittelstadt, B., &amp; Russell, C. (2018). Counterfactual explanations without opening the black box: Automated decisions and the GDPR. <em>Harvard Journal of Law &amp; Technology, 31</em>(2), 841–887.</li>
+    <li>Ustun, B., &amp; Rudin, C. (2016). Supersparse linear integer models for optimized medical scoring systems. <em>Machine Learning, 102</em>(3), 349–391.</li>
+    <li>Tibshirani, R. (1996). Regression shrinkage and selection via the lasso. <em>Journal of the Royal Statistical Society: Series B, 58</em>(1), 267–288.</li>
+    <li>Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. <em>Journal of Machine Learning Research, 12</em>, 2825–2830.</li>
+    <li>Caruana, R., Niculescu-Mizil, A., Crew, G., &amp; Ksikes, A. (2004). Ensemble selection from libraries of models. <em>Proceedings of ICML 2004</em>.</li>
+    <li>Lawson, C. L., &amp; Hanson, R. J. (1974). <em>Solving Least Squares Problems</em>. Prentice-Hall.</li>
+    <li>Kohavi, R. (1995). A study of cross-validation and bootstrap for accuracy estimation and model selection. <em>Proceedings of IJCAI 1995</em>.</li>
+    <li>Bergstra, J., Bardenet, R., Bengio, Y., &amp; Kégl, B. (2011). Algorithms for hyper-parameter optimization. <em>Advances in Neural Information Processing Systems 24</em>.</li>
+    <li>Dietterich, T. G. (1998). Approximate statistical tests for comparing supervised classification learning algorithms. <em>Neural Computation, 10</em>(7), 1895–1923.</li>
+    <li>Paszke, A., et al. (2019). PyTorch: An imperative style, high-performance deep learning library. <em>Advances in Neural Information Processing Systems 32</em>.</li>
+    <li>Loshchilov, I., &amp; Hutter, F. (2019). Decoupled weight decay regularization. <em>ICLR 2019</em>.</li>
+    <li>Wood, S. N. (2017). <em>Generalized Additive Models: An Introduction with R</em> (2nd ed.). Chapman &amp; Hall/CRC.</li>
+    <li>Hastie, T., Tibshirani, R., &amp; Friedman, J. (2009). <em>The Elements of Statistical Learning</em> (2nd ed.). Springer.</li>
+    <li>Bertsimas, D., Farias, V. F., &amp; Trichakis, N. (2011). The price of fairness. <em>Operations Research, 59</em>(1), 17–31.</li>
+    <li>Everett, H. (1963). Generalized Lagrange multiplier method for solving problems of optimum allocation of resources. <em>Operations Research, 11</em>(3), 399–417.</li>
+    <li>Blei, D. M., Kucukelbir, A., &amp; McAuliffe, J. D. (2017). Variational inference: A review for statisticians. <em>Journal of the American Statistical Association, 112</em>(518), 859–877.</li>
+    <li>Gelman, A. (2006). Prior distributions for variance parameters in hierarchical models. <em>Bayesian Analysis, 1</em>(3), 515–534.</li>
+    <li>Kucukelbir, A., Tran, D., Ranganath, R., Gelman, A., &amp; Blei, D. M. (2017). Automatic differentiation variational inference. <em>Journal of Machine Learning Research, 18</em>(14), 1–45.</li>
+    <li>Kingma, D. P., &amp; Ba, J. (2015). Adam: A method for stochastic optimization. <em>ICLR 2015</em>.</li>
+    <li>Hoffman, M. D., &amp; Gelman, A. (2014). The No-U-Turn sampler: Adaptively setting path lengths in Hamiltonian Monte Carlo. <em>Journal of Machine Learning Research, 15</em>, 1593–1623.</li>
+    <li>Phan, D., Pradhan, N., &amp; Jankowiak, M. (2019). Composable effects for flexible and accelerated probabilistic programming in NumPyro. <em>arXiv:1912.11554</em>.</li>
+    <li>McLachlan, G., &amp; Peel, D. (2000). <em>Finite Mixture Models</em>. Wiley.</li>
+    <li>Schwarz, G. (1978). Estimating the dimension of a model. <em>The Annals of Statistics, 6</em>(2), 461–464.</li>
+    <li>Fisher, W. D. (1958). On grouping for maximum homogeneity. <em>Journal of the American Statistical Association, 53</em>(284), 789–798.</li>
+    <li>Jenks, G. F. (1967). The data model concept in statistical mapping. <em>International Yearbook of Cartography, 7</em>, 186–190.</li>
+  </ol>
+</section>
+
+<footer>
+  Team HabisinLimitClaude: Furqon Aryadana &amp; Tiara Fatimah Azzahra · Data Science IGNITE 2026 · The ministry in the brief is fictional and all data is synthetic competition data.
+</footer>
+</main>
+</div>
+
+<button class="icon-btn to-top" id="toTop" aria-label="Back to top">↑ Top</button>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure">
+  <button class="close" id="lbClose" aria-label="Close">×</button>
+  <button class="nav prev" id="lbPrev" aria-label="Previous figure">‹</button>
+  <img alt="">
+  <div class="cap" id="lbCap"></div>
+  <button class="nav next" id="lbNext" aria-label="Next figure">›</button>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Competition data (not redistributed)
+*.csv
+data/
+
+# Competition documents
+*.pdf
+
+# Secrets and Vercel link
+.env*
+.vercel/
+
+# Local tooling
+.github/modernize/
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
+
+# Backups
+*.backup*.ipynb
+
+# Draft and research notebooks (only the final notebook is published)
+Notebook.ipynb
+notebook7aacf1a23d*.ipynb
+gelombang*.ipynb
